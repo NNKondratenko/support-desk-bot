@@ -1,0 +1,19 @@
+# Business settings. Secrets and chat ids live in .env (see .env.example).
+
+brand: Пицца «Демо»
+
+# Delivery points / restaurants. The key goes into the QR deep link (?start=<key>),
+# so the operator sees where the customer scanned the code.
+points:
+  lenina: ул. Ленина, 10
+  mira: пр. Мира, 25
+  online: Сайт и приложение
+
+# Operators' working hours. Outside them the customer is told when to expect a reply.
+hours:
+  from: "10:00"
+  to: "23:00"
+  tz: Europe/Moscow
+
+# Shown to the customer after the ticket is created.
+reply_promise_minutes: 10

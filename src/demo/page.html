@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Desk Bot — демо</title>
+<style>
+  :root {
+    --bg: #eef0f3; --panel: #ffffff; --ink: #1d2330; --muted: #6b7385; --line: #e2e5ea;
+    --accent: #2f6fec; --accent-ink: #fff; --bubble-in: #ffffff; --bubble-out: #dcebff;
+    --chat-bg: #f5f7fa; --desk-bg: #f3f1ec; --card: #fffdf7; --ok: #1f9d55; --warn: #c77700;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 12px 0 0; }
+  header .hint { color: var(--muted); font-size: 13px; }
+  .qr { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 10px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; gap: 20px; padding: 20px; height: calc(100vh - 62px); }
+  .pane { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-height: 0; }
+  .pane-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: #fff; background: #ff7a45; flex: none; }
+  .avatar.group { background: #6a5acd; }
+  .pane-head .title { font-weight: 600; }
+  .pane-head .sub { color: var(--muted); font-size: 12px; }
+  .pane-head .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+  select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .feed { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  #client .feed { background: var(--chat-bg); }
+  #desk .feed { background: var(--desk-bg); }
+  .msg { max-width: 85%; padding: 8px 11px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; box-shadow: 0 1px 1px rgba(0,0,0,.04); position: relative; }
+  .msg.in { align-self: flex-start; background: var(--bubble-in); border-top-left-radius: 4px; }
+  .msg.out { align-self: flex-end; background: var(--bubble-out); border-top-right-radius: 4px; }
+  #desk .msg { max-width: 640px; }
+  #desk .msg.card { background: var(--card); border: 1px solid #eadfc4; }
+  .author { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 2px; }
+  .quote { border-left: 3px solid var(--accent); padding: 2px 8px; margin-bottom: 6px; font-size: 12px; color: var(--muted); background: rgba(47,111,236,.06); border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg img { display: block; max-width: 240px; border-radius: 8px; margin-bottom: 6px; }
+  .kb { display: grid; gap: 4px; margin-top: 8px; }
+  .kb .row { display: flex; gap: 4px; }
+  .kb button { flex: 1; background: rgba(47,111,236,.08); border-color: transparent; color: var(--accent); font-weight: 500; }
+  .reply-btn { position: absolute; right: -8px; top: -8px; display: none; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+  #desk .msg:hover .reply-btn { display: block; }
+  .composer { border-top: 1px solid var(--line); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .composer .row { display: flex; gap: 8px; align-items: center; }
+  .composer input[type=text] { flex: 1; font: inherit; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
+  .replybar { display: none; font-size: 12px; color: var(--muted); background: rgba(47,111,236,.06); border-left: 3px solid var(--accent); padding: 4px 8px; border-radius: 4px; }
+  .replybar.on { display: flex; gap: 8px; align-items: center; }
+  .replybar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .contact { display: none; }
+  .contact.on { display: block; width: 100%; }
+  .attach { padding: 8px 10px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #1d2330; color: #fff; padding: 8px 14px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: .92; }
+  .empty { margin: auto; color: var(--muted); text-align: center; max-width: 260px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } .pane { height: 80vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Support Desk Bot · демо</h1>
+  <span class="hint">Слева — клиент в мессенджере, справа — группа операторов.</span>
+  <div class="qr" id="qr"></div>
+</header>
+<main>
+  <section class="pane" id="client">
+    <div class="pane-head">
+      <div class="avatar">S</div>
+      <div><div class="title">Поддержка</div><div class="sub">бот</div></div>
+      <div class="tools">
+        <select id="clientSel" title="Клиент"></select>
+        <button id="newClient" title="Новый клиент">＋</button>
+      </div>
+    </div>
+    <div class="feed" id="clientFeed"></div>
+    <div class="composer">
+      <button class="primary contact" id="contactBtn">📱 Отправить мой номер</button>
+      <div class="row">
+        <button class="attach" id="clientAttach" title="Фото">📎</button>
+        <input type="text" id="clientInput" placeholder="Сообщение" autocomplete="off">
+        <button class="primary" id="clientSend">➤</button>
+      </div>
+    </div>
+  </section>
+  <section class="pane" id="desk">
+    <div class="pane-head">
+      <div class="avatar group">ОП</div>
+      <div><div class="title">Поддержка — операторы</div><div class="sub">группа · бот и операторы</div></div>
+      <div class="tools">
+        <label class="sub" for="opSel">Я:</label>
+        <select id="opSel"><option value="maria">Мария</option><option value="alex">Алексей</option></select>
+        <button data-cmd="/open">/open</button>
+        <button data-cmd="/stats">/stats</button>
+      </div>
+    </div>
+    <div class="feed" id="deskFeed"></div>
+    <div class="composer">
+      <div class="replybar" id="replybar"><span id="replyText"></span><button id="replyCancel">✕</button></div>
+      <div class="row">
+        <input type="text" id="deskInput" placeholder="Ответьте на карточку, чтобы написать клиенту" autocomplete="off">
+        <button class="primary" id="deskSend">➤</button>
+      </div>
+    </div>
+  </section>
+</main>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const NAMES = ['Анна', 'Игорь', 'Ольга', 'Дмитрий', 'Светлана'];
+let clients = [{ n: 1, name: NAMES[0] }];
+let client = clients[0];
+let replyTo = null;
+const msgs = new Map();
+
+const post = (path, body) => fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+function renderClientSel() {
+  $('clientSel').innerHTML = clients.map((c) => `<option value="${c.n}" ${c === client ? 'selected' : ''}>${c.name}</option>`).join('');
+}
+$('clientSel').onchange = (e) => { client = clients.find((c) => c.n == e.target.value); renderAll(); };
+$('newClient').onclick = () => {
+  const n = clients.length + 1;
+  client = { n, name: NAMES[(n - 1) % NAMES.length] };
+  clients.push(client); renderClientSel(); renderAll();
+};
+
+fetch('/config').then((r) => r.json()).then((cfg) => {
+  $('qr').innerHTML = Object.entries(cfg.points).map(([k, v]) => `<button data-point="${k}">📷 QR: ${v}</button>`).join('');
+  $('qr').querySelectorAll('button').forEach((b) => b.onclick = () => post('/api/client/start', { client: client.n, name: client.name, payload: b.dataset.point }));
+});
+
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function bubble(m, side) {
+  const el = document.createElement('div');
+  const isCard = side === 'desk' && m.fromBot && m.text.startsWith('🔔');
+  el.className = `msg ${m.fromBot ? 'in' : 'out'}${isCard ? ' card' : ''}`;
+  el.dataset.id = m.id;
+  let html = '';
+  if (side === 'desk') html += `<div class="author">${esc(m.author)}</div>`;
+  if (m.replyTo && msgs.get(m.replyTo)) html += `<div class="quote">${esc(msgs.get(m.replyTo).text.split('\n')[0])}</div>`;
+  if (m.photo) html += `<img src="${m.photo}" alt="">`;
+  html += esc(m.text);
+  if (m.buttons && m.buttons.length) {
+    html += '<div class="kb">' + m.buttons.map((row) => '<div class="row">' + row.map((b) => `<button data-data="${esc(b.data)}">${esc(b.text)}</button>`).join('') + '</div>').join('') + '</div>';
+  }
+  if (side === 'desk') html += '<button class="reply-btn">↩ Ответить</button>';
+  el.innerHTML = html;
+  el.querySelectorAll('.kb button').forEach((b) => b.onclick = () => {
+    if (side === 'desk') post('/api/desk/button', { operator: $('opSel').value, data: b.dataset.data, messageId: m.id });
+    else post('/api/client/button', { client: client.n, name: client.name, data: b.dataset.data, messageId: m.id });
+  });
+  const rb = el.querySelector('.reply-btn');
+  if (rb) rb.onclick = () => setReply(m);
+  return el;
+}
+
+function setReply(m) {
+  replyTo = m ? m.id : null;
+  $('replybar').classList.toggle('on', !!m);
+  $('replyText').textContent = m ? '↩ ' + m.text.split('\n')[0] : '';
+  if (m) $('deskInput').focus();
+}
+$('replyCancel').onclick = () => setReply(null);
+
+function renderAll() {
+  const chat = `client-${client.n}`;
+  const cf = $('clientFeed'), df = $('deskFeed');
+  cf.innerHTML = ''; df.innerHTML = '';
+  const list = [...msgs.values()];
+  const mine = list.filter((m) => m.chatId === chat);
+  if (!mine.length) cf.innerHTML = '<div class="empty">Нажмите «📷 QR» вверху — как будто клиент отсканировал код на коробке или чеке.</div>';
+  mine.forEach((m) => cf.appendChild(bubble(m, 'client')));
+  const desk = list.filter((m) => m.chatId === 'desk');
+  if (!desk.length) df.innerHTML = '<div class="empty">Здесь появятся карточки обращений.</div>';
+  desk.forEach((m) => df.appendChild(bubble(m, 'desk')));
+  cf.scrollTop = cf.scrollHeight; df.scrollTop = df.scrollHeight;
+  const lastBot = [...mine].reverse().find((m) => m.fromBot);
+  $('contactBtn').classList.toggle('on', !!(lastBot && lastBot.requestContact));
+}
+
+const es = new EventSource('/events');
+es.onmessage = (ev) => {
+  const d = JSON.parse(ev.data);
+  if (d.type === 'init') { msgs.clear(); d.messages.forEach((m) => msgs.set(m.id, m)); }
+  else if (d.type === 'add' || d.type === 'edit') msgs.set(d.message.id, d.message);
+  else if (d.type === 'toast') { const t = $('toast'); t.textContent = d.text; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); return; }
+  renderAll();
+};
+
+function sendClient(photo) {
+  const text = $('clientInput').value.trim();
+  if (!text && !photo) return;
+  post('/api/client/message', { client: client.n, name: client.name, text, photo });
+  $('clientInput').value = '';
+}
+$('clientSend').onclick = () => sendClient();
+$('clientInput').onkeydown = (e) => { if (e.key === 'Enter') sendClient(); };
+$('contactBtn').onclick = () => post('/api/client/contact', { client: client.n, name: client.name, phone: '+7 916 123-45-' + String(10 + client.n * 7).slice(-2) });
+
+$('clientAttach').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = await createImageBitmap(f);
+  const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  sendClient(c.toDataURL('image/jpeg', 0.85));
+  e.target.value = '';
+};
+
+function sendDesk(text) {
+  text = (text ?? $('deskInput').value).trim();
+  if (!text) return;
+  post('/api/desk/message', { operator: $('opSel').value, text, replyTo });
+  $('deskInput').value = ''; setReply(null);
+}
+$('deskSend').onclick = () => sendDesk();
+$('deskInput').onkeydown = (e) => { if (e.key === 'Enter') sendDesk(); };
+document.querySelectorAll('[data-cmd]').forEach((b) => b.onclick = () => { setReply(null); sendDesk(b.dataset.cmd); });
+
+renderClientSel();
+</script>
+</body>
+</html>

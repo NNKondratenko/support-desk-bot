@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -t support-desk-bot:ci .
+      - name: Smoke test (config, SQLite, writable data dir)
+        run: |
+          docker run --rm support-desk-bot:ci node --disable-warning=ExperimentalWarning --input-type=module -e "
+            import { loadConfig } from './src/config.ts';
+            import { Store } from './src/core/store.ts';
+            const cfg = loadConfig();
+            const store = new Store(cfg.dbPath);
+            const t = store.createTicket({ platform: 'telegram', chatId: '1', userName: 'smoke', point: null, orderNo: null, phone: '+70000000000', delivery: false, address: null, problem: 'smoke' });
+            if (store.getTicket(t.id)?.problem !== 'smoke') throw new Error('sqlite round trip failed');
+            store.close();
+            console.log('image ok:', process.version, Object.keys(cfg.settings.points).length, 'points');
+          "

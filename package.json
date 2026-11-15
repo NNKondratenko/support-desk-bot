@@ -1,0 +1,29 @@
+{
+  "name": "support-desk-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Support desk bot for delivery services: QR -> short form -> operators' group -> replies back to the customer. Telegram and MAX.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/main.ts",
+    "demo": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning src/main.ts --demo",
+    "qr": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/qr.ts",
+    "screenshots": "node --disable-warning=ExperimentalWarning scripts/screenshots.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts",
+    "typecheck": "tsc -p .",
+    "check": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^7.0.2"
+  }
+}
