@@ -2,7 +2,7 @@ import type { DeskSettings } from '../config.ts';
 import type { Stats } from './store.ts';
 import type { PlatformId, Ticket } from './types.ts';
 
-export const PLATFORM_LABEL: Record<PlatformId, string> = { telegram: 'Telegram', max: 'MAX', demo: 'Демо' };
+export const PLATFORM_LABEL: Record<PlatformId, string> = { telegram: 'Telegram', max: 'MAX', demo: 'Веб-чат' };
 
 /** Normalizes a Russian phone to +7XXXXXXXXXX; other countries are kept as +digits. Null if it does not look like a phone. */
 export function normalizePhone(input: string): string | null {

@@ -1,6 +1,6 @@
 # Business settings. Secrets and chat ids live in .env (see .env.example).
 
-brand: Пицца «Демо»
+brand: Пиццерия «Тесто»
 
 # Delivery points / restaurants. The key goes into the QR deep link (?start=<key>),
 # so the operator sees where the customer scanned the code.
