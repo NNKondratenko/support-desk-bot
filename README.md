@@ -1,75 +1,77 @@
-# Support Desk Bot — поддержка клиентов доставки в Telegram и MAX
+# Support Desk Bot — customer support for delivery services in Telegram and MAX
 
-Бот техподдержки для пиццерии, кафе или любой доставки. Клиент сканирует QR-код на коробке или чеке, отвечает на 4 вопроса, и заявка приходит в группу операторов. Оператор отвечает обычным reply, клиент получает ответ в своём мессенджере. Переписка в обе стороны, статусы, оценка качества, статистика.
+**English** · [Русский](README.ru.md)
 
-![Клиент слева, группа операторов справа](docs/screenshots/01-overview.png)
+A customer support bot for a pizzeria, a café or any delivery business. The customer scans a QR code on the box or the receipt, answers 4 questions, and the request arrives in the operators' group. An operator answers with a regular reply, and the customer gets the answer in their own messenger. Two-way conversation, statuses, quality ratings, statistics.
 
-## Задача
+![Customer on the left, operators' group on the right](docs/screenshots/01-overview.png)
 
-Клиент пиццерии сканирует QR или переходит по ссылке и попадает в бота. Бот спрашивает номер заказа, телефон, адрес доставки (если это доставка) и описание проблемы. Всё это улетает в группу с операторами, и оттуда они напрямую отвечают клиенту.
+## The brief
 
-## Что умеет
+A pizzeria customer scans a QR code or follows a link and lands in the bot. The bot asks for the order number, phone number, delivery address (if it is a delivery) and a description of the problem. All of this goes to a group with the operators, and from there they reply to the customer directly.
 
-**Для клиента**
-- Ссылка или QR с меткой точки (`?start=lenina`): оператор сразу видит, где отсканирован код.
-- Анкета из 4 шагов: номер заказа (можно «не помню»), телефон кнопкой «Отправить мой номер» или текстом, доставка или зал, адрес, проблема с фото.
-- Проверка перед отправкой, «Заполнить заново».
-- После отправки клиент пишет в тот же чат, и сообщения уходят оператору в ветку обращения.
-- В нерабочее время бот честно говорит, когда ответят.
-- После закрытия обращения бот просит оценку от 1 до 5 ⭐.
+## Features
 
-**Для операторов (группа в Telegram или MAX)**
-- Карточка обращения: точка, клиент, телефон, заказ, адрес, проблема, статус.
-- Ответ клиенту — обычный reply на карточку или на любое сообщение клиента. Фото тоже доходят.
-- «Взять в работу» закрепляет обращение за оператором, второму не даст. «Закрыть» или `/close`.
-- `/open` — открытые обращения, `/stats` — статистика за 24 часа и 7 дней: среднее время первого ответа, средняя оценка.
-- Если клиент заблокировал бота, оператор видит, что сообщение не доставлено.
+**For customers**
+- A link or QR code with a location tag (`?start=lenina`): the operator sees right away where the code was scanned.
+- A 4-step form: order number, or «Не помню номер» ("I don't remember the number"); phone via the «Отправить мой номер» ("Send my number") button or as text; delivery or dine-in; address; the problem, with photos.
+- Review before submitting, with a «Заполнить заново» ("Fill in again") button.
+- After submitting, the customer keeps writing in the same chat, and the messages go to the operator in the ticket's thread.
+- Outside working hours, the bot tells the customer honestly when to expect a reply.
+- After the ticket is closed, the bot asks for a rating from 1 to 5 ⭐.
 
-**Кросс-платформенность.** Клиенты могут писать и в Telegram, и в MAX, а операторы работают в одной группе на любой из платформ. Например, клиенты в MAX, а смена сидит в привычном Telegram.
+**For operators (a group in Telegram or MAX)**
+- Ticket card: location, customer, phone, order, address, problem, status.
+- To answer the customer, an operator simply replies to the card or to any of the customer's messages. Photos get through too.
+- «Взять в работу» ("Take it") assigns the ticket to the operator and won't let a second one take it. To close: «Закрыть» ("Close") or `/close`.
+- `/open` lists open tickets; `/stats` shows statistics for 24 hours and 7 days: average time to first reply, average rating.
+- If the customer has blocked the bot, the operator sees that the message was not delivered.
 
-| Анкета на телефоне | Оценка после закрытия | Команды операторов |
+**Cross-platform.** Customers can write in Telegram and in MAX (a Russian messenger by VK), and operators work in one group on either platform. For example, customers are in MAX, while the shift stays in familiar Telegram.
+
+| The form on a phone | Rating after closing | Operator commands |
 |---|---|---|
 | ![](docs/screenshots/02-form-mobile.png) | ![](docs/screenshots/03-rating.png) | ![](docs/screenshots/04-commands.png) |
 
-Печатные QR-карточки формата A6 для каждой точки собираются одной командой:
+Printable A6 QR cards for each location are generated with one command:
 
-<img src="docs/screenshots/05-qr-card.png" width="280" alt="QR-карточка">
+<img src="docs/screenshots/05-qr-card.png" width="280" alt="QR card">
 
-## Как устроено
+## How it's built
 
 ```
-Telegram ─┐                       ┌─ карточка в группе операторов
-MAX ──────┼─▶ адаптер ─▶ Desk ─▶──┤
-демо ─────┘   (события)  (ядро)   └─ ответы и оценки ─▶ клиенту
+Telegram ─┐                       ┌─ card in the operators' group
+MAX ──────┼─▶ adapter ─▶ Desk ─▶──┤
+demo ─────┘   (events)   (core)   └─ replies and ratings ─▶ customer
                            │
-                        SQLite: анкеты, обращения, связи «сообщение → обращение»
+                        SQLite: forms, tickets, "message → ticket" links
 ```
 
-- **Ядро `Desk`** не знает про мессенджеры: работает с событиями `start / message / contact / button` и интерфейсом `Transport`. Поэтому один и тот же сценарий работает в Telegram, MAX и в демо-симуляторе, и тестируется без сети.
-- **Адаптеры** — тонкие клиенты Bot API без SDK. В Telegram это long polling, reply-клавиатура для контакта, `sendPhoto`. В MAX это `platform-api2.max.ru`, `bot_started` с payload из диплинка, `request_contact` с разбором vCard, загрузка фото через `/uploads` и повтор при `attachment.not.ready`.
-- **Лимиты:** очередь на каждый чат (MAX — 2 сообщения в секунду, Telegram — около 1 в секунду) и повтор по 429 / `retry_after`.
-- **Хранилище** — встроенный `node:sqlite`, без внешних зависимостей. Данные лежат на вашем сервере, что удобно для 152-ФЗ.
-- **Стек:** Node.js 22, TypeScript (запускается напрямую, без сборки), 2 runtime-зависимости (`yaml`, `qrcode`).
+- **The `Desk` core** knows nothing about messengers: it works with `start / message / contact / button` events and the `Transport` interface. That is why the same flow works in Telegram, MAX and the demo simulator, and is tested without a network.
+- **Adapters** are thin Bot API clients with no SDK. In Telegram: long polling, a reply keyboard for sharing the contact, `sendPhoto`. In MAX: `platform-api2.max.ru`, `bot_started` with the payload from the deep link, `request_contact` with vCard parsing, photo upload via `/uploads` and a retry on `attachment.not.ready`.
+- **Rate limits:** a queue per chat (MAX: 2 messages per second, Telegram: about 1 per second) and a retry on 429 / `retry_after`.
+- **Storage:** the built-in `node:sqlite`, with no external dependencies. The data stays on your server, which is convenient under 152-FZ (Russia's personal data law).
+- **Stack:** Node.js 22, TypeScript (runs directly, no build step), 2 runtime dependencies (`yaml`, `qrcode`).
 
-## Запуск
+## Running
 
-Без токенов: симулятор клиента и группы операторов в браузере.
+Without tokens: a simulator of the customer and the operators' group in the browser.
 
 ```bash
 npm install
 npm run demo        # http://localhost:8080
 ```
 
-Боевой режим:
+Production mode:
 
 ```bash
-cp .env.example .env   # TELEGRAM_TOKEN и/или MAX_TOKEN
+cp .env.example .env   # TELEGRAM_TOKEN and/or MAX_TOKEN
 npm start
 ```
 
-1. Создайте бота: в Telegram через [@BotFather](https://t.me/BotFather), в MAX через [платформу для партнёров](https://dev.max.ru/docs/chatbots).
-2. Добавьте бота в группу операторов. Он пришлёт ID группы: впишите его в `DESK_CHAT_ID`, а платформу в `DESK_PLATFORM`, и перезапустите бота.
-3. Укажите название и точки в [`config/desk.yaml`](config/desk.yaml), напечатайте QR:
+1. Create a bot: in Telegram via [@BotFather](https://t.me/BotFather), in MAX via the [partner platform](https://dev.max.ru/docs/chatbots).
+2. Add the bot to the operators' group. It will post the group ID: put it in `DESK_CHAT_ID` and the platform in `DESK_PLATFORM`, then restart the bot.
+3. Set the brand name and the locations in [`config/desk.yaml`](config/desk.yaml), and print the QR codes:
 
    ```bash
    TELEGRAM_BOT_USERNAME=my_bot MAX_BOT_USERNAME=my_bot npm run qr   # out/qr/cards.html
@@ -77,14 +79,14 @@ npm start
 
 Docker: `docker build -t support-desk-bot . && docker run --env-file .env -v desk-data:/app/data support-desk-bot`.
 
-## Проверка
+## Testing
 
 ```bash
-npm run check   # tsc + 31 тест: полный сценарий, кросс-платформа, разбор апдейтов Telegram и MAX
+npm run check   # tsc + 31 tests: the full flow, cross-platform, parsing Telegram and MAX updates
 ```
 
-CI на GitHub Actions прогоняет проверки и собирает Docker-образ на каждый push.
+CI on GitHub Actions runs the checks and builds the Docker image on every push.
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
